@@ -16,6 +16,7 @@ from logger.logger import log
 
 MIN_SCORE = 0.82
 MAX_RESULTS = 60
+LISTING_CONCURRENCY = 16
 
 
 @dataclass
@@ -127,9 +128,15 @@ async def search_sources(query: str, sources: list[RomSource]) -> CatalogSearch:
     if not query_norm or not sources:
         return CatalogSearch(results=[], failed_sources=[])
 
+    # Bounded so hundreds of sources don't exhaust the Redis connection pool.
+    slots = asyncio.Semaphore(LISTING_CONCURRENCY)
+
+    async def listing(source: RomSource) -> list[IAFile]:
+        async with slots:
+            return await get_item_files(source.item_id, source.file_filter)
+
     listings = await asyncio.gather(
-        *(get_item_files(s.item_id, s.file_filter) for s in sources),
-        return_exceptions=True,
+        *(listing(s) for s in sources), return_exceptions=True
     )
 
     results: list[SourceResult] = []
