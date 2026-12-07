@@ -1,7 +1,7 @@
 import pytest
 
 from handler.metadata.base_handler import _normalize_search_term
-from handler.rom_sources.catalog import MIN_SCORE, _title_of, score_title
+from handler.rom_sources.catalog import MIN_SCORE, _title_of, languages_of, score_title
 from handler.rom_sources.internet_archive import _is_game_file, _matches_filter
 
 
@@ -51,3 +51,17 @@ def test_matches_filter():
     assert _matches_filter("Sony - PlayStation 2/Game.iso", "*.ISO")
     assert _matches_filter("Sony - PlayStation 2/Game.iso", "sony - playstation 2/*")
     assert not _matches_filter("Atari - 2600.zip", "Sony*")
+
+
+@pytest.mark.parametrize(
+    "regions,languages,expected",
+    [
+        (["Europe"], ["German", "Spanish"], ["German", "Spanish"]),
+        (["USA"], [], ["English"]),
+        (["USA", "Europe"], [], ["English"]),
+        (["Japan", "USA"], [], ["Japanese", "English"]),
+        (["Unknown"], [], []),
+    ],
+)
+def test_languages_of(regions, languages, expected):
+    assert languages_of(regions, languages) == expected

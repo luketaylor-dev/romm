@@ -2,6 +2,7 @@
 
 import asyncio
 from dataclasses import dataclass, field
+from typing import Final
 
 from handler.filesystem import fs_rom_handler
 from handler.metadata.base_handler import _normalize_search_term, jarowinkler
@@ -38,6 +39,42 @@ class CatalogSearch:
     results: list[SourceResult]
     failed_sources: list[str]
     """Ids of sources archive.org did not answer for."""
+
+
+# Redump and No-Intro leave out the language tag when a release is only in its
+# region's own language, so "(USA)" alone means English.
+REGION_LANGUAGES: Final[dict[str, str]] = {
+    "Australia": "English",
+    "England": "English",
+    "Europe": "English",
+    "USA": "English",
+    "World": "English",
+    "Japan": "Japanese",
+    "Korea": "Korean",
+    "China": "Chinese",
+    "Taiwan": "Chinese",
+    "Hong Kong": "Chinese",
+    "Germany": "German",
+    "France": "French",
+    "Spain": "Spanish",
+    "Italy": "Italian",
+    "Netherlands": "Dutch",
+    "Holland": "Dutch",
+    "Sweden": "Swedish",
+    "Norway": "Norwegian",
+    "Finland": "Finnish",
+    "Greece": "Greek",
+    "Russia": "Russian",
+    "Brazil": "Portuguese",
+}
+
+
+def languages_of(regions: list[str], languages: list[str]) -> list[str]:
+    """The tagged languages, or those implied by the regions when untagged."""
+    if languages:
+        return languages
+    implied = (REGION_LANGUAGES.get(r) for r in regions)
+    return list(dict.fromkeys(lang for lang in implied if lang))
 
 
 def _title_of(file_name: str) -> str:
@@ -78,7 +115,7 @@ def _to_result(source: RomSource, f: IAFile, score: float) -> SourceResult:
         size=f.size,
         restricted=f.restricted,
         regions=tags.regions,
-        languages=tags.languages,
+        languages=languages_of(tags.regions, tags.languages),
         tags=tags.other_tags,
         score=round(score, 4),
     )

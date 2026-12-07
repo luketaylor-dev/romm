@@ -17,6 +17,7 @@ import {
   RForm,
   RIcon,
   RProgressLinear,
+  RSelect,
   RSpinner,
   RTag,
   RTextField,
@@ -47,6 +48,36 @@ const results = ref<SourceResult[]>([]);
 const failedSources = ref(0);
 const downloads = ref<Record<string, SourceDownload>>({});
 const starting = ref<string | null>(null);
+
+const regionFilter = ref<string[]>([]);
+const languageFilter = ref<string[]>([]);
+
+const distinct = (values: string[]) =>
+  [...new Set(values)].sort((a, b) => a.localeCompare(b));
+const regionOptions = computed(() =>
+  distinct(results.value.flatMap((r) => r.regions)),
+);
+const languageOptions = computed(() =>
+  distinct(results.value.flatMap((r) => r.languages)),
+);
+const hasFilters = computed(
+  () => regionFilter.value.length > 0 || languageFilter.value.length > 0,
+);
+
+const visibleResults = computed(() =>
+  results.value.filter(
+    (r) =>
+      (!regionFilter.value.length ||
+        r.regions.some((v) => regionFilter.value.includes(v))) &&
+      (!languageFilter.value.length ||
+        r.languages.some((v) => languageFilter.value.includes(v))),
+  ),
+);
+
+function clearFilters() {
+  regionFilter.value = [];
+  languageFilter.value = [];
+}
 
 const sourcePlatforms = computed(() =>
   allPlatforms.value.filter((p) => platformIds.value.includes(p.id)),
@@ -102,6 +133,7 @@ useEmitterEvent("showSearchSourcesDialog", ({ query: q, platformId: pid }) => {
   platformId.value = pid;
   results.value = [];
   searched.value = false;
+  clearFilters();
   show.value = true;
   void loadDownloads();
   void search();
@@ -226,81 +258,133 @@ function statusText(download: SourceDownload): string {
           :title="t('romSources.no-results', { query })"
         />
 
-        <ul v-else class="r-rss__results">
-          <li
-            v-for="r in results"
-            :key="downloadKey(r.source_id, r.path)"
-            class="r-rss__row"
+        <template v-else>
+          <div
+            v-if="regionOptions.length > 1 || languageOptions.length > 1"
+            class="r-rss__filters"
           >
-            <div class="r-rss__info">
-              <span class="r-rss__title">{{ r.title }}</span>
-              <span class="r-rss__file">{{ r.file_name }}</span>
-              <div class="r-rss__tags">
-                <RTag size="x-small" :text="r.platform_name" />
-                <RTag
-                  v-for="region in r.regions"
-                  :key="region"
-                  size="x-small"
-                  tone="info"
-                  :text="region"
-                />
-                <RTag
-                  size="x-small"
-                  tone="plain"
-                  :text="formatBytes(r.size, 1)"
-                />
-                <RTag
-                  v-if="r.restricted"
-                  size="x-small"
-                  tone="warning"
-                  prepend-icon="mdi-lock-outline"
-                  :text="t('romSources.login-required')"
-                />
-                <RTag
-                  v-if="r.in_library"
-                  size="x-small"
-                  tone="success"
-                  prepend-icon="mdi-check"
-                  :text="t('romSources.already-in-library')"
-                />
-              </div>
-              <template v-if="downloadOf(r)">
-                <RProgressLinear
-                  v-if="isActive(downloadOf(r))"
-                  class="r-rss__progress"
-                  :model-value="percent(downloadOf(r)!)"
-                  :indeterminate="downloadOf(r)!.status !== 'downloading'"
-                />
-                <span
-                  class="r-rss__status"
-                  :data-status="downloadOf(r)!.status"
-                >
-                  {{ statusText(downloadOf(r)!) }}
-                </span>
-              </template>
-            </div>
-            <div class="r-rss__actions">
-              <RButton
-                v-if="isActive(downloadOf(r))"
-                variant="text"
-                icon="mdi-close"
-                :tooltip="t('romSources.cancel-download')"
-                :aria-label="t('romSources.cancel-download')"
-                @click="cancel(downloadOf(r)!)"
-              />
-              <RButton
-                v-else
-                variant="outlined"
-                prepend-icon="mdi-download"
-                :disabled="r.in_library || downloadOf(r)?.status === 'done'"
-                :loading="starting === downloadKey(r.source_id, r.path)"
-                @click="start(r)"
-              >
-                {{ t("romSources.download") }}
+            <RSelect
+              v-if="regionOptions.length > 1"
+              v-model="regionFilter"
+              class="r-rss__filter"
+              :items="regionOptions"
+              :placeholder="t('romSources.filter-regions')"
+              prepend-inner-icon="mdi-earth"
+              multiple
+              clearable
+              hide-details
+              density="compact"
+            />
+            <RSelect
+              v-if="languageOptions.length > 1"
+              v-model="languageFilter"
+              class="r-rss__filter"
+              :items="languageOptions"
+              :placeholder="t('romSources.filter-languages')"
+              prepend-inner-icon="mdi-translate"
+              multiple
+              clearable
+              hide-details
+              density="compact"
+            />
+          </div>
+
+          <REmptyState
+            v-if="hasFilters && !visibleResults.length"
+            icon="mdi-filter-off-outline"
+            :title="t('romSources.no-filtered-results')"
+          >
+            <template #actions>
+              <RButton variant="text" @click="clearFilters">
+                {{ t("romSources.clear-filters") }}
               </RButton>
-            </div>
-          </li>
-        </ul>
+            </template>
+          </REmptyState>
+
+          <ul v-else class="r-rss__results">
+            <li
+              v-for="r in visibleResults"
+              :key="downloadKey(r.source_id, r.path)"
+              class="r-rss__row"
+            >
+              <div class="r-rss__info">
+                <span class="r-rss__title">{{ r.title }}</span>
+                <span class="r-rss__file">{{ r.file_name }}</span>
+                <div class="r-rss__tags">
+                  <RTag size="x-small" :text="r.platform_name" />
+                  <RTag
+                    v-for="region in r.regions"
+                    :key="region"
+                    size="x-small"
+                    tone="info"
+                    :text="region"
+                  />
+                  <RTag
+                    v-for="language in r.languages"
+                    :key="language"
+                    size="x-small"
+                    tone="neutral"
+                    prepend-icon="mdi-translate"
+                    :text="language"
+                  />
+                  <RTag
+                    size="x-small"
+                    tone="plain"
+                    :text="formatBytes(r.size, 1)"
+                  />
+                  <RTag
+                    v-if="r.restricted"
+                    size="x-small"
+                    tone="warning"
+                    prepend-icon="mdi-lock-outline"
+                    :text="t('romSources.login-required')"
+                  />
+                  <RTag
+                    v-if="r.in_library"
+                    size="x-small"
+                    tone="success"
+                    prepend-icon="mdi-check"
+                    :text="t('romSources.already-in-library')"
+                  />
+                </div>
+                <template v-if="downloadOf(r)">
+                  <RProgressLinear
+                    v-if="isActive(downloadOf(r))"
+                    class="r-rss__progress"
+                    :model-value="percent(downloadOf(r)!)"
+                    :indeterminate="downloadOf(r)!.status !== 'downloading'"
+                  />
+                  <span
+                    class="r-rss__status"
+                    :data-status="downloadOf(r)!.status"
+                  >
+                    {{ statusText(downloadOf(r)!) }}
+                  </span>
+                </template>
+              </div>
+              <div class="r-rss__actions">
+                <RButton
+                  v-if="isActive(downloadOf(r))"
+                  variant="text"
+                  icon="mdi-close"
+                  :tooltip="t('romSources.cancel-download')"
+                  :aria-label="t('romSources.cancel-download')"
+                  @click="cancel(downloadOf(r)!)"
+                />
+                <RButton
+                  v-else
+                  variant="outlined"
+                  prepend-icon="mdi-download"
+                  :disabled="r.in_library || downloadOf(r)?.status === 'done'"
+                  :loading="starting === downloadKey(r.source_id, r.path)"
+                  @click="start(r)"
+                >
+                  {{ t("romSources.download") }}
+                </RButton>
+              </div>
+            </li>
+          </ul>
+        </template>
       </div>
     </template>
   </RDialog>
@@ -327,6 +411,16 @@ function statusText(download: SourceDownload): string {
 
 .r-rss__platform {
   flex: 1 1 180px;
+}
+
+.r-rss__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--r-space-2, 8px);
+}
+
+.r-rss__filter {
+  flex: 1 1 220px;
 }
 
 .r-rss__warning {
