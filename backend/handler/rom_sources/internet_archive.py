@@ -1,8 +1,10 @@
 """archive.org access: item file lists and an optional login for logged-in-only items."""
 
+import asyncio
 import fnmatch
 import json
 import os
+import weakref
 from dataclasses import dataclass
 from typing import Any, Final
 from urllib.parse import quote
@@ -32,7 +34,19 @@ IA_LOGIN_URL: Final = "https://archive.org/services/xauthn/?op=login"
 COOKIE_CACHE_KEY: Final = "rom_sources:ia:cookies"
 COOKIE_CACHE_TTL: Final = 7 * 24 * 3600
 METADATA_CACHE_KEY: Final = "rom_sources:ia:files:{item_id}"
-METADATA_CACHE_TTL: Final = 12 * 3600
+# Item file lists rarely change, and a search reads every source's list.
+METADATA_CACHE_TTL: Final = 7 * 24 * 3600
+# Caps the requests one search makes to archive.org when many lists are cold.
+# One per event loop: RQ jobs each run their own loop.
+_metadata_fetches: (
+    "weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Semaphore]"
+) = weakref.WeakKeyDictionary()
+
+
+def _fetch_slot() -> asyncio.Semaphore:
+    loop = asyncio.get_running_loop()
+    return _metadata_fetches.setdefault(loop, asyncio.Semaphore(6))
+
 
 HTTP_TIMEOUT: Final = httpx2.Timeout(30.0, connect=15.0)
 USER_AGENT: Final = "RomM-ROM-sources"
@@ -125,7 +139,7 @@ def _matches_filter(path: str, file_filter: str) -> bool:
 async def get_item_files(
     item_id: str, file_filter: str = "", *, refresh: bool = False
 ) -> list[IAFile]:
-    """The item's game files that match the filter, from a 12 hour cache.
+    """The item's game files that match the filter, from a 7 day cache.
 
     Raises:
         InternetArchiveError: archive.org did not return the item.
@@ -135,7 +149,7 @@ async def get_item_files(
     if cached:
         raw_files = json.loads(cached)
     else:
-        async with new_client() as client:
+        async with _fetch_slot(), new_client() as client:
             try:
                 response = await client.get(IA_METADATA_URL.format(item_id=item_id))
                 response.raise_for_status()
