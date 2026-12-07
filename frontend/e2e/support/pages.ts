@@ -48,6 +48,7 @@ export const PAGES: Record<RouteName, PageDef> = {
   [ROUTES.SCAN_SETTINGS]: { open: "/scan-settings" },
   [ROUTES.CONVERSION_SETTINGS]: { open: "/conversion-settings" },
   [ROUTES.METADATA_SOURCES]: { open: "/metadata-sources" },
+  [ROUTES.ROM_SOURCES]: { open: "/rom-sources" },
   [ROUTES.CLIENT_API_TOKENS]: { open: "/client-api-tokens" },
   [ROUTES.DEVICES]: { open: "/devices" },
   [ROUTES.ADMINISTRATION]: { open: "/administration" },

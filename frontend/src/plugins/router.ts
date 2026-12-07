@@ -299,6 +299,15 @@ const routes = [
             component: routeComponent(ROUTES.METADATA_SOURCES),
           },
           {
+            path: "rom-sources",
+            name: ROUTES.ROM_SOURCES,
+            meta: {
+              title: "romSources.rom-sources",
+              bare: true,
+            },
+            component: routeComponent(ROUTES.ROM_SOURCES),
+          },
+          {
             path: "client-api-tokens",
             name: ROUTES.CLIENT_API_TOKENS,
             meta: {

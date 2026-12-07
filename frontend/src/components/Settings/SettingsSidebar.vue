@@ -125,6 +125,12 @@ const groups = computed<Group[]>(() => {
           visible: isAdmin.value,
         },
         {
+          icon: "mdi-cloud-download-outline",
+          label: t("romSources.rom-sources"),
+          to: { name: ROUTES.ROM_SOURCES },
+          visible: isAdmin.value,
+        },
+        {
           icon: "mdi-key-variant",
           label: t("settings.client-api-tokens"),
           to: { name: ROUTES.CLIENT_API_TOKENS },

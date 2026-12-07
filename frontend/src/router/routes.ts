@@ -53,6 +53,7 @@ export const routeComponents: Partial<Record<RouteName, RouteViewLoader>> = {
     import("@/views/Settings/ConversionSettings.vue"),
   [ROUTES.METADATA_SOURCES]: () =>
     import("@/views/Settings/MetadataSources.vue"),
+  [ROUTES.ROM_SOURCES]: () => import("@/views/Settings/RomSources.vue"),
   [ROUTES.CLIENT_API_TOKENS]: () =>
     import("@/views/Settings/ClientApiTokens.vue"),
   [ROUTES.DEVICES]: () => import("@/views/Settings/Devices.vue"),

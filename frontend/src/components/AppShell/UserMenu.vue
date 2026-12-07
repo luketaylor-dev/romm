@@ -259,6 +259,13 @@ async function onLogout() {
         @click="open = false"
       />
       <RMenuItem
+        v-if="isAdmin"
+        :to="{ name: ROUTES.ROM_SOURCES }"
+        icon="mdi-cloud-download-outline"
+        :label="t('romSources.rom-sources')"
+        @click="open = false"
+      />
+      <RMenuItem
         v-if="canSeeApiTokens"
         :to="{ name: ROUTES.CLIENT_API_TOKENS }"
         icon="mdi-key-variant"

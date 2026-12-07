@@ -18,6 +18,7 @@ import NewVersionBanner from "@/components/Notifications/NewVersionBanner.vue";
 import NotificationHost from "@/components/Notifications/NotificationHost.vue";
 import UploadProgressToast from "@/components/Notifications/UploadProgressToast.vue";
 import EmulatorJSCacheDialog from "@/components/Player/EmulatorJSCacheDialog.vue";
+import SearchSourcesDialog from "@/components/RomSources/SearchSourcesDialog.vue";
 import LoadSaveStateDialog from "@/components/Player/LoadSaveStateDialog.vue";
 import ConfirmDialog from "@/components/shared/ConfirmDialog.vue";
 
@@ -42,6 +43,7 @@ defineOptions({ inheritAttrs: false });
   <ManageCollectionsDialog />
   <CreateSmartCollectionDialog />
   <AddPhysicalGameDialog />
+  <SearchSourcesDialog />
   <AboutDialog />
   <ChangelogDialog />
   <LoadSaveStateDialog />

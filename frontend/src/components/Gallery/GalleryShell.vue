@@ -55,6 +55,7 @@ import {
   type ListSortKey,
 } from "@/components/Gallery/listColumns";
 import { GameCard, GameCardSkeleton } from "@/components/GameCard";
+import SearchSourcesButton from "@/components/RomSources/SearchSourcesButton.vue";
 import PageHeadBand from "@/components/shared/PageHeadBand.vue";
 import { useBreakpoint } from "@/composables/useBreakpoint";
 import { coverRatio, isBoxartStyle } from "@/composables/useCoverArt";
@@ -1099,6 +1100,7 @@ defineExpose({
               @click:filter="filterDrawerOpen = true"
             >
               <template #actions>
+                <SearchSourcesButton />
                 <AlphaJumpMenu
                   v-if="jumpMenuVisible"
                   :available="availableLetters"
@@ -1231,7 +1233,11 @@ defineExpose({
             <REmptyState
               :icon="emptyIcon"
               :title="asEmpty(item as GalleryItem).message"
-            />
+            >
+              <template #actions>
+                <SearchSourcesButton variant="empty" />
+              </template>
+            </REmptyState>
           </div>
 
           <div

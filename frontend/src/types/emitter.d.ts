@@ -54,6 +54,7 @@ export type Events = {
   showDeleteRomDialog: SimpleRom[];
   showUploadRomDialog: Platform | null;
   showAddPhysicalGameDialog: Platform | null;
+  showSearchSourcesDialog: { query: string; platformId: number | null };
   showDeleteFirmwareDialog: FirmwareSchema[];
   addFirmwareDialog: null;
   showAddPlatformDialog: null;

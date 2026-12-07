@@ -29,6 +29,7 @@ export const ROUTES = {
   SCAN_SETTINGS: "scan-settings",
   CONVERSION_SETTINGS: "conversion-settings",
   METADATA_SOURCES: "metadata-sources",
+  ROM_SOURCES: "rom-sources",
   CLIENT_API_TOKENS: "client-api-tokens",
   DEVICES: "devices",
   ADMINISTRATION: "administration",
@@ -53,6 +54,7 @@ export const ROUTE_SCOPES: Partial<Record<RouteName, readonly string[]>> = {
   [ROUTES.LIBRARY_MANAGEMENT]: ["platforms.write"],
   [ROUTES.SCAN_SETTINGS]: ["platforms.write"],
   [ROUTES.CONVERSION_SETTINGS]: ["platforms.write"],
+  [ROUTES.ROM_SOURCES]: ["platforms.write"],
   [ROUTES.ADMINISTRATION]: ["users.write"],
   [ROUTES.LOGS]: ["logs.read"],
 };

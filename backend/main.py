@@ -56,6 +56,7 @@ from endpoints.responses.streaming import SOCKET_PAYLOADS as STREAMING_SOCKET_PA
 from endpoints.roms import router as rom_router
 from endpoints.saves import router as saves_router
 from endpoints.screenshots import router as screenshots_router
+from endpoints.rom_sources import router as rom_sources_router
 from endpoints.search import router as search_router
 from endpoints.snapshots import router as snapshots_router
 from endpoints.states import router as states_router
@@ -218,6 +219,7 @@ app.include_router(recommendations_router, prefix="/api")
 app.include_router(music_router, prefix="/api")
 app.include_router(music_playlists_router, prefix="/api")
 app.include_router(search_router, prefix="/api")
+app.include_router(rom_sources_router, prefix="/api")
 app.include_router(saves_router, prefix="/api")
 app.include_router(states_router, prefix="/api")
 app.include_router(snapshots_router, prefix="/api")
