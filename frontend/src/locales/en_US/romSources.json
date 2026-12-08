@@ -1,6 +1,6 @@
 {
   "add-source": "Add source",
-  "add-source-desc": "Paste an archive.org item link. Its files become searchable for the platform you pick. The optional file filter keeps only matching file names, for example *.iso or Sony - PlayStation 2/*.",
+  "add-source-desc": "Paste an archive.org item link. Its files become searchable for the platform you pick. For a whole set packed in one zip, paste the zip's download link (…/download/item/Set.zip) to search the games inside it. The optional file filter keeps only matching file names, for example *.iso or Sony - PlayStation 2/*.",
   "added-source": "Added {item} ({count} files)",
   "already-in-library": "In library",
   "cancel-download": "Cancel download",

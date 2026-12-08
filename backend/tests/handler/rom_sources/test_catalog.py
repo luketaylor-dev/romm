@@ -65,3 +65,17 @@ def test_matches_filter():
 )
 def test_languages_of(regions, languages, expected):
     assert languages_of(regions, languages) == expected
+
+
+def test_parse_archive_listing():
+    from handler.rom_sources.internet_archive import _parse_archive_listing
+
+    page = (
+        '<tr><td><a href="//archive.org/download/x/GBA.zip/GBA%2FA.zip">GBA/Pok&eacute;mon (USA).zip</a>'
+        '<td><td>2024-03-18 05:05<td id="size">6976143</tr>\n'
+        '<tr><td><a href="//archive.org/download/x/GBA.zip/GBA%2F">GBA/</a><td><td><td id="size">0</tr>\n'
+        '<tr><td><a href="//archive.org/download/x/GBA.zip/readme.txt">readme.txt</a><td><td><td id="size">12</tr>\n'
+    )
+    assert _parse_archive_listing(page) == [
+        {"member": "GBA/Pokémon (USA).zip", "size": 6976143}
+    ]

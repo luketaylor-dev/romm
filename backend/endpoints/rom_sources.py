@@ -26,6 +26,7 @@ class RomSourceSchema(BaseModel):
     platform_name: str | None
     item_id: str
     file_filter: str
+    archive: str
     url: str
 
 
@@ -37,7 +38,10 @@ class RomSourcesSchema(BaseModel):
 class AddRomSourcePayload(BaseModel):
     platform_id: int
     link: str
-    """An archive.org details or download link, or a bare item identifier."""
+    """An archive.org details or download link, or a bare item identifier.
+
+    A download link to one zip in the item (`.../download/<item>/<set>.zip`)
+    makes that zip's members the source's files."""
     file_filter: str = ""
     """Only files whose name matches this glob, e.g. `PLAYSTATION 2*`."""
 
@@ -115,7 +119,12 @@ def _source_schema(
         platform_name=platform.name if platform else None,
         item_id=source.item_id,
         file_filter=source.file_filter,
-        url=f"https://archive.org/details/{source.item_id}",
+        archive=source.archive,
+        url=(
+            ia.download_url(source.item_id, source.archive) + "/"
+            if source.archive
+            else f"https://archive.org/details/{source.item_id}"
+        ),
     )
 
 
@@ -159,9 +168,9 @@ async def add_rom_source(
             status_code=status.HTTP_404_NOT_FOUND, detail="Platform not found"
         )
     try:
-        item_id = rom_sources.parse_item_id(payload.link)
+        item_id, archive = rom_sources.parse_source_link(payload.link)
         files = await ia.get_item_files(
-            item_id, payload.file_filter.strip(), refresh=True
+            item_id, payload.file_filter.strip(), archive, refresh=True
         )
     except (rom_sources.InvalidSourceException, ia.InternetArchiveError) as exc:
         raise HTTPException(
@@ -172,7 +181,7 @@ async def add_rom_source(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="No game files in this item match the filter",
         )
-    source = rom_sources.add_source(platform.fs_slug, item_id, payload.file_filter)
+    source = rom_sources.add_source(platform.fs_slug, payload.link, payload.file_filter)
     return AddRomSourceResponse(
         source=_source_schema(source, {platform.fs_slug: platform}),
         file_count=len(files),

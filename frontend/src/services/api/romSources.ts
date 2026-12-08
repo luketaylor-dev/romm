@@ -7,6 +7,7 @@ export interface RomSource {
   platform_name: string | null;
   item_id: string;
   file_filter: string;
+  archive: string;
   url: string;
 }
 

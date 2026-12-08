@@ -2,8 +2,10 @@
 
 import asyncio
 import fnmatch
+import html
 import json
 import os
+import re
 import weakref
 from dataclasses import dataclass
 from typing import Any, Final
@@ -34,6 +36,7 @@ IA_LOGIN_URL: Final = "https://archive.org/services/xauthn/?op=login"
 COOKIE_CACHE_KEY: Final = "rom_sources:ia:cookies"
 COOKIE_CACHE_TTL: Final = 7 * 24 * 3600
 METADATA_CACHE_KEY: Final = "rom_sources:ia:files:{item_id}"
+ARCHIVE_CACHE_KEY: Final = "rom_sources:ia:archive:{item_id}:{archive}"
 # Item file lists rarely change, and a search reads every source's list.
 METADATA_CACHE_TTL: Final = 7 * 24 * 3600
 # Caps the requests one search makes to archive.org when many lists are cold.
@@ -112,6 +115,22 @@ def download_url(item_id: str, path: str) -> str:
     return IA_DOWNLOAD_URL.format(item_id=item_id, path=quote(path))
 
 
+# One row of archive.org's listing of a zip's members (download/<item>/<zip>/).
+_ARCHIVE_ROW: Final = re.compile(
+    r'<tr><td><a href="[^"]*">([^<]+)</a>.*?<td id="size">(\d+)</tr>'
+)
+
+
+def _parse_archive_listing(page: str) -> list[dict[str, Any]]:
+    files = []
+    for name, size in _ARCHIVE_ROW.findall(page):
+        member = html.unescape(name)
+        if member.endswith("/") or member.lower().endswith(_NON_GAME_EXTENSIONS):
+            continue
+        files.append({"member": member, "size": int(size)})
+    return files
+
+
 def _is_game_file(entry: dict[str, Any]) -> bool:
     name = str(entry.get("name", ""))
     lower = name.lower()
@@ -136,14 +155,59 @@ def _matches_filter(path: str, file_filter: str) -> bool:
     )
 
 
+async def _get_archive_members(
+    item_id: str, archive: str, *, refresh: bool
+) -> list[dict[str, Any]]:
+    """The members of one zip/7z/rar in the item, as IAFile fields."""
+    key = ARCHIVE_CACHE_KEY.format(item_id=item_id, archive=archive)
+    cached = None if refresh else await async_cache.get(key)
+    if cached:
+        return json.loads(cached)
+    async with _fetch_slot(), new_client() as client:
+        try:
+            response = await client.get(download_url(item_id, archive) + "/")
+            response.raise_for_status()
+        except httpx2.HTTPError as exc:
+            raise InternetArchiveError(
+                f"archive.org did not list {archive} in item {item_id}: {exc}"
+            ) from exc
+    members = _parse_archive_listing(response.text)
+    if not members:
+        raise InternetArchiveError(
+            f"archive.org lists no files in {archive} of item {item_id}"
+        )
+    # archive.org serves a member at <archive>/<member>; it publishes no MD5 for it.
+    raw_files = [
+        {
+            "path": f"{archive}/{m['member']}",
+            "size": m["size"],
+            "md5": None,
+            "restricted": False,
+        }
+        for m in members
+    ]
+    await async_cache.set(key, json.dumps(raw_files), ex=METADATA_CACHE_TTL)
+    return raw_files
+
+
 async def get_item_files(
-    item_id: str, file_filter: str = "", *, refresh: bool = False
+    item_id: str,
+    file_filter: str = "",
+    archive: str = "",
+    *,
+    refresh: bool = False,
 ) -> list[IAFile]:
     """The item's game files that match the filter, from a 7 day cache.
+
+    With `archive`, the game files are the members of that zip in the item.
 
     Raises:
         InternetArchiveError: archive.org did not return the item.
     """
+    if archive:
+        raw = await _get_archive_members(item_id, archive, refresh=refresh)
+        return [IAFile(**f) for f in raw if _matches_filter(f["path"], file_filter)]
+
     key = METADATA_CACHE_KEY.format(item_id=item_id)
     cached = None if refresh else await async_cache.get(key)
     if cached:

@@ -133,7 +133,9 @@ async def search_sources(query: str, sources: list[RomSource]) -> CatalogSearch:
 
     async def listing(source: RomSource) -> list[IAFile]:
         async with slots:
-            return await get_item_files(source.item_id, source.file_filter)
+            return await get_item_files(
+                source.item_id, source.file_filter, source.archive
+            )
 
     listings = await asyncio.gather(
         *(listing(s) for s in sources), return_exceptions=True
@@ -158,7 +160,7 @@ async def search_sources(query: str, sources: list[RomSource]) -> CatalogSearch:
 
 async def find_file(source: RomSource, path: str) -> IAFile | None:
     """The source's file at `path`, if the source still lists it."""
-    for f in await get_item_files(source.item_id, source.file_filter):
+    for f in await get_item_files(source.item_id, source.file_filter, source.archive):
         if f.path == path:
             return f
     return None

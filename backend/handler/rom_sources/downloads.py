@@ -344,6 +344,10 @@ async def _place_in_library(state: DownloadState, downloaded: Path) -> str:
         raise DownloadFailed(str(exc)) from exc
     await fs_rom_handler.make_directory(roms_path)
     if location.exists():
+        # Removed from RomM but not from disk: the scan brings the same file back.
+        if location.stat().st_size == downloaded.stat().st_size:
+            downloaded.unlink(missing_ok=True)
+            return roms_path
         raise DownloadFailed(f"{file_name} is already in the library")
 
     staged = staging_path(location)

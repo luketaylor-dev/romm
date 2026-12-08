@@ -60,3 +60,35 @@ async def test_session_cookies_without_password(monkeypatch):
     assert ia.has_login()
     assert await ia.get_auth_cookies(None) == session
     assert await ia.get_auth_cookies(None, renew=True) == session
+
+
+@pytest.mark.parametrize(
+    "link,expected",
+    [
+        ("some-item", ("some-item", "")),
+        ("https://archive.org/details/some-item", ("some-item", "")),
+        (
+            "https://archive.org/download/some-item/mnt/ROMS/GBA_2/GBA.zip",
+            ("some-item", "mnt/ROMS/GBA_2/GBA.zip"),
+        ),
+        (
+            "https://archive.org/download/some-item/No%20Intro%20Set.7z/",
+            ("some-item", "No Intro Set.7z"),
+        ),
+        ("https://archive.org/download/some-item/Game.iso", ("some-item", "")),
+    ],
+)
+def test_parse_source_link(link, expected):
+    assert sources.parse_source_link(link) == expected
+
+
+def test_archive_source_round_trip(tmp_path, monkeypatch):
+    monkeypatch.setattr(sources, "ROM_SOURCES_FILE", str(tmp_path / "s.yml"))
+    monkeypatch.setattr(sources, "ROMM_USER_CONFIG_PATH", str(tmp_path))
+    link = "https://archive.org/download/set-item/GBA.zip"
+    whole = sources.add_source("gba", "set-item")
+    inner = sources.add_source("gba", link)
+    assert inner.id != whole.id
+    assert inner.archive == "GBA.zip" and whole.archive == ""
+    assert sources.add_source("gba", link).id == inner.id
+    assert sources.get_source(inner.id).archive == "GBA.zip"

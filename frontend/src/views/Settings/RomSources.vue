@@ -174,6 +174,13 @@ async function remove(source: RomSource) {
                 :text="source.platform_name ?? source.platform_fs_slug"
               />
               <RTag
+                v-if="source.archive"
+                size="x-small"
+                tone="plain"
+                prepend-icon="mdi-folder-zip-outline"
+                :text="source.archive.split('/').pop() ?? source.archive"
+              />
+              <RTag
                 v-if="source.file_filter"
                 size="x-small"
                 tone="plain"
